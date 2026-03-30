@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F1 Dashboard</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 16px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 24px;
+            font-weight: 700;
+            color: #e10600;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .header .subtitle {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 12px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .driver-row {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            transition: background 0.2s;
+        }
+
+        .driver-row:hover {
+            background: #e9ecef;
+        }
+
+        .driver-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .position {
+            font-size: 20px;
+            font-weight: 700;
+            width: 40px;
+            text-align: center;
+        }
+
+        .driver-info {
+            flex: 1;
+            margin-left: 12px;
+        }
+
+        .driver-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: #222;
+        }
+
+        .team-name {
+            font-size: 13px;
+            color: #666;
+            margin-top: 2px;
+        }
+
+        .points {
+            font-size: 20px;
+            font-weight: 700;
+            color: #e10600;
+        }
+
+        .points-diff {
+            font-size: 12px;
+            color: #999;
+            margin-left: 4px;
+        }
+
+        .team-row {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+        }
+
+        .team-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .team-position {
+            font-size: 18px;
+            font-weight: 700;
+            width: 40px;
+            text-align: center;
+        }
+
+        .team-info {
+            flex: 1;
+            margin-left: 12px;
+        }
+
+        .team-name-bold {
+            font-size: 15px;
+            font-weight: 600;
+            color: #222;
+        }
+
+        .news-item {
+            padding: 12px;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            background: #f8f9fa;
+            border-left: 4px solid #e10600;
+        }
+
+        .news-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .news-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #222;
+            margin-bottom: 4px;
+            line-height: 1.4;
+        }
+
+        .news-source {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: white;
+            font-size: 18px;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 16px;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="loading" id="loading">🏎️ 加载中...</div>
+        <div id="content" style="display: none;">
+            <div class="header">
+                <h1>🏁 F1 2026赛季</h1>
+                <div class="subtitle" id="updateTime">更新时间: --</div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">🏆 车手积分榜 TOP 5</div>
+                <div id="driversStandings"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">🏁 车队积分榜</div>
+                <div id="constructorsStandings"></div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">📰 最新动态</div>
+                <div id="news"></div>
+            </div>
+
+            <div class="footer">
+                数据来源: Formula1.com · BBC Sport · RaceFans
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Telegram WebApp API
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.ready();
+
+        // 模拟数据（实际应该从后端 API 获取）
+        const mockData = {
+            drivers: [
+                { position: "🥇", name: "Max Verstappen", team: "Red Bull Racing", points: 45, diff: null },
+                { position: "🥈", name: "Oscar Piastri", team: "McLaren", points: 36, diff: -9 },
+                { position: "🥉", name: "Lando Norris", team: "McLaren", points: 28, diff: -17 },
+                { position: "4️⃣", name: "Lewis Hamilton", team: "Mercedes", points: 24, diff: -21 },
+                { position: "5️⃣", name: "George Russell", team: "Mercedes", points: 18, diff: -27 }
+            ],
+            constructors: [
+                { position: "🥇", name: "Red Bull Racing", points: 90 },
+                { position: "🥈", name: "Mercedes", points: 90, note: "(并列!)" },
+                { position: "🥉", name: "McLaren", points: 46 }
+            ],
+            news: [
+                { title: "Verstappen 考虑 F1 未来去留", source: "BBC Sport" },
+                { title: "Antonelli 成为最年轻积分榜领跑者", source: "RaceFans" },
+                { title: "Ferrari 引擎落后 Mercedes 派对模式", source: "The Race" },
+                { title: "Russell 战术导致首位溜溜球竞争", source: "RaceFans" },
+                { title: "Hamilton: F1 起步危险但更刺激", source: "BBC Sport" }
+            ]
+        };
+
+        function renderDrivers(drivers) {
+            const container = document.getElementById('driversStandings');
+            container.innerHTML = drivers.map(driver => `
+                <div class="driver-row">
+                    <div class="position">${driver.position}</div>
+                    <div class="driver-info">
+                        <div class="driver-name">${driver.name}</div>
+                        <div class="team-name">🏎️ ${driver.team}</div>
+                    </div>
+                    <div class="points">
+                        ${driver.points}
+                        ${driver.diff ? `<span class="points-diff">(${driver.diff})</span>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderConstructors(constructors) {
+            const container = document.getElementById('constructorsStandings');
+            container.innerHTML = constructors.map(team => `
+                <div class="team-row">
+                    <div class="team-position">${team.position}</div>
+                    <div class="team-info">
+                        <div class="team-name-bold">${team.name}</div>
+                    </div>
+                    <div class="points">
+                        ${team.points}
+                        ${team.note ? `<span class="points-diff">${team.note}</span>` : ''}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderNews(news) {
+            const container = document.getElementById('news');
+            container.innerHTML = news.map(item => `
+                <div class="news-item">
+                    <div class="news-title">${item.title}</div>
+                    <div class="news-source">📺 ${item.source}</div>
+                </div>
+            `).join('');
+        }
+
+        // 加载数据
+        setTimeout(() => {
+            renderDrivers(mockData.drivers);
+            renderConstructors(mockData.constructors);
+            renderNews(mockData.news);
+            
+            document.getElementById('updateTime').textContent = 
+                `更新时间: ${new Date().toLocaleString('zh-CN', { 
+                    month: '2-digit', 
+                    day: '2-digit', 
+                    hour: '2-digit', 
+                    minute: '2-digit' 
+                })}`;
+            
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('content').style.display = 'block';
+        }, 500);
+    </script>
+</body>
+</html>
